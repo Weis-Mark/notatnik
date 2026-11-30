@@ -223,6 +223,7 @@ mark{background:var(--mark);color:inherit;border-radius:3px;padding:0 1px}
       <button data-cmd="italic" title="Kursywa (Ctrl+I)"><i>I</i></button>
       <button data-cmd="underline" title="Podkreślenie (Ctrl+U)"><u>U</u></button>
       <button data-cmd="strikeThrough" title="Przekreślenie"><s>S</s></button>
+      <button data-cmd="caseMenu" title="Wielkość liter: małe / WIELKIE / Jak w zdaniu (Shift+F3)" style="font-size:13px;font-weight:600">Aa</button>
       <button class="colorBtn" title="Kolor tekstu i tła (zakreślacz)"><span class="cbtn">A</span></button>
       <button data-cmd="h2" title="Nagłówek">H</button>
       <button data-cmd="insertUnorderedList" title="Lista punktowana">•</button>
@@ -261,7 +262,7 @@ mark{background:var(--mark);color:inherit;border-radius:3px;padding:0 1px}
   </div>
 </main>
 <div id="floatbar" class="hidden">
-  <button data-cmd="bold" title="Pogrubienie"><b>B</b></button><button data-cmd="italic" title="Kursywa"><i>I</i></button><button data-cmd="underline" title="Podkreślenie"><u>U</u></button><button data-cmd="strikeThrough" title="Przekreślenie"><s>S</s></button><button class="colorBtn" title="Kolor"><span class="cbtn">A</span></button><button data-cmd="h2" title="Nagłówek">H</button><button data-cmd="insertUnorderedList" title="Lista">•</button><span class="sep"></span><button data-cmd="justifyLeft" title="Do lewej"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><line x1="2" y1="3" x2="14" y2="3"/><line x1="2" y1="6.3" x2="10" y2="6.3"/><line x1="2" y1="9.6" x2="14" y2="9.6"/><line x1="2" y1="12.9" x2="10" y2="12.9"/></svg></button><button data-cmd="justifyCenter" title="Do środka"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><line x1="2" y1="3" x2="14" y2="3"/><line x1="4" y1="6.3" x2="12" y2="6.3"/><line x1="2" y1="9.6" x2="14" y2="9.6"/><line x1="4" y1="12.9" x2="12" y2="12.9"/></svg></button><button data-cmd="justifyRight" title="Do prawej"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><line x1="2" y1="3" x2="14" y2="3"/><line x1="6" y1="6.3" x2="14" y2="6.3"/><line x1="2" y1="9.6" x2="14" y2="9.6"/><line x1="6" y1="12.9" x2="14" y2="12.9"/></svg></button><button data-cmd="justifyFull" title="Wyjustuj"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><line x1="2" y1="3" x2="14" y2="3"/><line x1="2" y1="6.3" x2="14" y2="6.3"/><line x1="2" y1="9.6" x2="14" y2="9.6"/><line x1="2" y1="12.9" x2="14" y2="12.9"/></svg></button><span class="sep"></span><button data-cmd="removeFormat" title="Usuń formatowanie">⌫</button><button data-cmd="unlinkAll" title="Usuń link (tekst zostaje)"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M6.5 9.5l-1.8 1.8a2 2 0 0 1-2.8-2.8L3.7 6.7"/><path d="M9.5 6.5l1.8-1.8a2 2 0 0 1 2.8 2.8l-1.8 1.8"/><line x1="2" y1="2" x2="4" y2="4"/><line x1="12" y1="12" x2="14" y2="14"/><line x1="9" y1="2" x2="9.5" y2="3.5"/><line x1="7" y1="14" x2="6.5" y2="12.5"/></svg></button>
+  <button data-cmd="bold" title="Pogrubienie"><b>B</b></button><button data-cmd="italic" title="Kursywa"><i>I</i></button><button data-cmd="underline" title="Podkreślenie"><u>U</u></button><button data-cmd="strikeThrough" title="Przekreślenie"><s>S</s></button><button data-cmd="caseMenu" title="Wielkość liter (Shift+F3)" style="font-size:13px;font-weight:600">Aa</button><button class="colorBtn" title="Kolor"><span class="cbtn">A</span></button><button data-cmd="h2" title="Nagłówek">H</button><button data-cmd="insertUnorderedList" title="Lista">•</button><span class="sep"></span><button data-cmd="justifyLeft" title="Do lewej"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><line x1="2" y1="3" x2="14" y2="3"/><line x1="2" y1="6.3" x2="10" y2="6.3"/><line x1="2" y1="9.6" x2="14" y2="9.6"/><line x1="2" y1="12.9" x2="10" y2="12.9"/></svg></button><button data-cmd="justifyCenter" title="Do środka"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><line x1="2" y1="3" x2="14" y2="3"/><line x1="4" y1="6.3" x2="12" y2="6.3"/><line x1="2" y1="9.6" x2="14" y2="9.6"/><line x1="4" y1="12.9" x2="12" y2="12.9"/></svg></button><button data-cmd="justifyRight" title="Do prawej"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><line x1="2" y1="3" x2="14" y2="3"/><line x1="6" y1="6.3" x2="14" y2="6.3"/><line x1="2" y1="9.6" x2="14" y2="9.6"/><line x1="6" y1="12.9" x2="14" y2="12.9"/></svg></button><button data-cmd="justifyFull" title="Wyjustuj"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><line x1="2" y1="3" x2="14" y2="3"/><line x1="2" y1="6.3" x2="14" y2="6.3"/><line x1="2" y1="9.6" x2="14" y2="9.6"/><line x1="2" y1="12.9" x2="14" y2="12.9"/></svg></button><span class="sep"></span><button data-cmd="removeFormat" title="Usuń formatowanie">⌫</button><button data-cmd="unlinkAll" title="Usuń link (tekst zostaje)"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M6.5 9.5l-1.8 1.8a2 2 0 0 1-2.8-2.8L3.7 6.7"/><path d="M9.5 6.5l1.8-1.8a2 2 0 0 1 2.8 2.8l-1.8 1.8"/><line x1="2" y1="2" x2="4" y2="4"/><line x1="12" y1="12" x2="14" y2="14"/><line x1="9" y1="2" x2="9.5" y2="3.5"/><line x1="7" y1="14" x2="6.5" y2="12.5"/></svg></button>
 </div>
 <div id="modal" class="modal hidden"></div>
 <input type="file" id="file" accept=".json,application/json" class="hidden">
@@ -921,6 +922,7 @@ $("#undoBtn").onclick=undo;$("#redoBtn").onclick=redo;
 /* --- stopniowe zaznaczanie: Ctrl+A raz = akapit, drugi raz = cała strona; Ctrl+Z / Ctrl+Y --- */
 $("#body").addEventListener("keydown",e=>{
   const k=e.key.toLowerCase(),mod=e.ctrlKey||e.metaKey;
+  if(e.key==="F3"&&e.shiftKey&&!mod){e.preventDefault();changeCase("cycle");return;}
   if(!mod)return;
   if(k==="z"&&!e.shiftKey){e.preventDefault();undo();return;}
   if(k==="y"||(k==="z"&&e.shiftKey)){e.preventDefault();redo();return;}
@@ -1240,6 +1242,79 @@ document.querySelectorAll(".colorBtn").forEach(b=>{
   b.addEventListener("mousedown",e=>e.preventDefault());b.addEventListener("pointerdown",e=>e.preventDefault());
   b.onclick=()=>{restoreSel();colorMenu();};
 });
+/* --- wielkość liter (jak w Wordzie): małe / WIELKIE / Jak w zdaniu / Każde Słowo ---
+   Zmienia tylko litery; formatowanie (kolory, pogrubienia, linki) zostaje. */
+function caseMenu(){
+  menu("Wielkość liter zaznaczonego tekstu",[
+    {wide:true,html:"<b>abc</b> &nbsp;małe litery",fn:()=>changeCase("lower")},
+    {wide:true,html:"<b>ABC</b> &nbsp;WIELKIE LITERY",fn:()=>changeCase("upper")},
+    {wide:true,html:"<b>Abc</b> &nbsp;Jak w zdaniu (wielka tylko na początku zdania)",fn:()=>changeCase("sentence")},
+    {wide:true,html:"<b>Abc Def</b> &nbsp;Każde Słowo Wielką Literą",fn:()=>changeCase("title")},
+    {wide:true,html:"<b>aBC</b> &nbsp;oDWRÓĆ wielkość liter",fn:()=>changeCase("toggle")}
+  ],true);
+}
+const isLetter=ch=>ch.toLowerCase()!==ch.toUpperCase();
+function changeCase(mode){
+  if(hist.t)histCommit();
+  const body=$("#body");
+  if(lastRange&&body.contains(lastRange.startContainer)){try{body.focus({preventScroll:true});}catch(e){}const sl=getSelection();sl.removeAllRanges();sl.addRange(lastRange);}
+  let r=restoreSel();if(!r){toast("Najpierw zaznacz tekst");return;}
+  r=r.cloneRange();
+  if(r.collapsed){                                   // bez zaznaczenia – słowo pod kursorem (jak w Wordzie)
+    const n=r.startContainer;if(n.nodeType!==3){toast("Najpierw zaznacz tekst");return;}
+    let a=r.startOffset,z=a;const t=n.data,w=ch=>ch&&(isLetter(ch)||/[0-9'’-]/.test(ch));
+    while(a>0&&w(t[a-1]))a--;while(z<t.length&&w(t[z]))z++;
+    if(a===z){toast("Najpierw zaznacz tekst");return;}
+    r.setStart(n,a);r.setEnd(n,z);
+  }
+  // fragmenty tekstu w zaznaczeniu
+  const segs=[],tw=document.createTreeWalker(body,NodeFilter.SHOW_TEXT);let n;
+  while((n=tw.nextNode())){
+    if(!r.intersectsNode(n))continue;
+    const s0=n===r.startContainer?r.startOffset:0,e0=n===r.endContainer?r.endOffset:n.data.length;
+    if(e0>s0)segs.push({n,s:s0,e:e0,b:blockOf(n)});
+  }
+  if(!segs.length){toast("Najpierw zaznacz tekst");return;}
+  let full="";const bStart=new Set();let prevB;
+  segs.forEach((g,i)=>{if(i===0||g.b!==prevB)bStart.add(full.length);prevB=g.b;g.at=full.length;full+=g.n.data.slice(g.s,g.e);});
+  if(mode==="cycle"){                               // Shift+F3: WIELKIE → małe → Każde Słowo → WIELKIE
+    const L=[...full].filter(ch=>{const u=ch.toUpperCase(),l=ch.toLowerCase();return u!==l&&u.length===1&&l.length===1;}).join("");
+    mode=L&&L===L.toUpperCase()?"lower":L===L.toLowerCase()?"title":"upper";
+  }
+  // czy zaznaczenie zaczyna się na początku zdania
+  let before="";
+  {const f=segs[0],blk=f.b||body,pr=document.createRange();try{pr.setStart(blk,0);pr.setEnd(f.n,f.s);before=pr.toString();}catch(e){}}
+  let sentStart=!before.trim()||/[.!?…]["”»)]*\s*$/.test(before);
+  let wordStart=!before||!/[\p{L}\p{N}]$/u.test(before);
+  const one=(ch,up)=>{const c=up?ch.toUpperCase():ch.toLowerCase();return c.length===1?c:ch;};
+  let out="";
+  for(let i=0;i<full.length;i++){
+    const ch=full[i];
+    if(bStart.has(i)&&i>0){sentStart=true;wordStart=true;}
+    if(!isLetter(ch)){
+      out+=ch;
+      if(/[.!?…]/.test(ch))sentStart="pending";
+      else if(/\s/.test(ch)&&sentStart==="pending")sentStart=true;
+      else if(!/\s|["”»)(]/.test(ch)&&sentStart==="pending")sentStart=false;
+      wordStart=!/[\p{N}'’]/u.test(ch);
+      continue;
+    }
+    let up;
+    if(mode==="upper")up=true;
+    else if(mode==="lower")up=false;
+    else if(mode==="toggle")up=ch===ch.toLowerCase();
+    else if(mode==="title")up=wordStart;
+    else up=sentStart===true;
+    out+=one(ch,up);
+    if(sentStart==="pending")sentStart=false;
+    if(sentStart===true)sentStart=false;
+    wordStart=false;
+  }
+  segs.forEach(g=>{const seg=out.slice(g.at,g.at+(g.e-g.s));g.n.data=g.n.data.slice(0,g.s)+seg+g.n.data.slice(g.e);});
+  // zaznaczenie zostaje na tym samym tekście
+  try{const nr=document.createRange();nr.setStart(segs[0].n,segs[0].s);const l=segs[segs.length-1];nr.setEnd(l.n,l.e);const sl=getSelection();sl.removeAllRanges();sl.addRange(nr);lastRange=nr.cloneRange();}catch(e){}
+  body.dispatchEvent(new Event("input"));histCommit();
+}
 /* --- usuwanie linku: zostaje sam tekst --- */
 function unlinkSel(){
   const body=$("#body"),r=restoreSel();if(!r)return 0;
@@ -1261,6 +1336,7 @@ document.querySelectorAll("[data-cmd]").forEach(b=>{
   b.onclick=()=>{
     const c=b.dataset.cmd;
     if(c==="selectStep"){selectStep();return;}
+    if(c==="caseMenu"){restoreSel();caseMenu();return;}
     if(c==="unlinkAll"){if(hist.t)histCommit();const n=unlinkSel();if(n){$("#body").dispatchEvent(new Event("input"));histCommit();toast(n===1?"✓ Usunięto link":"✓ Usunięto linki: "+n);}else toast("Ustaw kursor w linku albo zaznacz tekst z linkiem");return;}
     if(ALIGN[c]){if(hist.t)histCommit();if(applyAlign(c)){$("#body").dispatchEvent(new Event("input"));histCommit();updateAlignBtns();}return;}
     if(hist.t)histCommit();
