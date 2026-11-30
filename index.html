@@ -134,6 +134,25 @@ body.focus #meta{padding-left:32px;padding-right:32px}
 .hs{font-size:13.5px;margin-top:2px;opacity:.88}
 mark{background:var(--mark);color:inherit;border-radius:3px;padding:0 1px}
 ::highlight(hit){background-color:#ffd33d;color:#000}
+.cfl{margin:8px 20px 0;padding:10px 12px;border-radius:10px;background:#fff4c2;color:#5a4400;border:1px solid #e6c84a;font-size:14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.cfl b{font-weight:700}.cfl button{margin-left:auto;background:#5a4400;color:#fff}
+.box.wide{width:min(920px,100%)}
+.cv{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+.cv>div{border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:13px}
+.cv .a{border-color:#2e9e5b}.cv .b{border-color:#d64545}
+.cv b{display:block;font-size:14px;margin-bottom:2px}
+.dlg{font-size:12.5px;color:var(--muted);margin:0 0 8px}
+.dv{border:1px solid var(--line);border-radius:10px;padding:8px 10px;max-height:52vh;overflow:auto;font-size:14.5px;line-height:1.5}
+.dv .ln{padding:2px 0;white-space:pre-wrap;word-break:break-word}
+.dv .ln.eq{opacity:.55}
+.dv .gap{color:var(--muted);font-size:12.5px;text-align:center;padding:4px 0;border-top:1px dashed var(--line);border-bottom:1px dashed var(--line);margin:4px 0}
+.dlg ins,.dv ins,.cv ins{background:#c9f2d6;color:#0b4d22;text-decoration:none;border-radius:3px;padding:0 1px}
+.dlg del,.dv del,.cv del{background:#ffd5d5;color:#7a1111;border-radius:3px;padding:0 1px}
+.dv .ln.chg{border-left:3px solid #e6c84a;padding-left:6px;margin-left:-9px}
+.cbtns{display:flex;flex-direction:column;gap:6px;margin-top:12px}
+.cbtns button{text-align:left;padding:10px 12px}
+.cbtns .ka{border:1px solid #2e9e5b}.cbtns .kb{border:1px solid #d64545}
+@media (max-width:640px){.cv{grid-template-columns:1fr}}
 .modal{position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;z-index:50;padding:16px}
 .box{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;width:min(420px,100%);max-height:90vh;overflow:auto}
 .box h3{margin:0 0 12px;font-size:17px}
@@ -225,6 +244,7 @@ mark{background:var(--mark);color:inherit;border-radius:3px;padding:0 1px}
     <div id="doc" class="scroll hidden">
       <input id="title" placeholder="Tytuł strony" autocomplete="off">
       <div id="meta"></div>
+      <div id="cflBar" class="cfl hidden"></div>
       <div id="body" contenteditable="true" spellcheck="true"></div>
     </div>
   </section>
@@ -326,6 +346,7 @@ async function load(){
   if(db){
     const all=await idbAll();
     if(all.sync)sy=Object.assign(sy,all.sync);
+    if(all.sybase)syB=all.sybase;
     if(all.meta){
       state={version:2,notebooks:all.meta.notebooks.map(n=>({id:n.id,name:n.name,sections:n.sections.map(s=>{
         const r=all["sec:"+s.id]||{};return {id:s.id,name:s.name,color:s.color,enc:r.enc||null,pages:r.enc?null:(r.pages||[])};
@@ -541,7 +562,7 @@ function renderPages(){
   ps.forEach(p=>{
     const d=document.createElement("div");
     d.className="item pitem"+(p.id===ui.page?" active":"");
-    d.innerHTML=`<span class="name">${esc(p.title||"(bez tytułu)")}</span><small>${new Date(p.updated).toLocaleDateString("pl-PL",{day:"numeric",month:"short",year:"numeric"})}</small><button class="more" title="Opcje">⋯</button>`;
+    d.innerHTML=`<span class="name">${p.cfl?"⚠ ":""}${esc(p.title||"(bez tytułu)")}</span><small>${new Date(p.updated).toLocaleDateString("pl-PL",{day:"numeric",month:"short",year:"numeric"})}</small><button class="more" title="Opcje">⋯</button>`;
     d.onclick=()=>openPage(p.id);
     d.querySelector(".more").onclick=e=>{e.stopPropagation();pageMenu(p);};
     longPress(d,()=>pageMenu(p));
@@ -554,12 +575,13 @@ function renderEditor(){
   $("#noPage").classList.toggle("hidden",!!p);
   $("#doc").classList.toggle("hidden",!p);
   $("#pageMore").classList.toggle("hidden",!p);
-  if(!p)return;
+  if(!p){$("#cflBar").classList.add("hidden");return;}
   $("#title").value=p.title||"";
   if(typeof bodyFlush==="function")bodyFlush();
   $("#body").innerHTML=p.html||"";
   if(typeof histReset==="function")histReset(p);
-  $("#meta").textContent="Zmieniono: "+new Date(p.updated).toLocaleString("pl-PL");
+  $("#meta").textContent="Zmieniono: "+new Date(p.updated).toLocaleString("pl-PL")+(p.by?" · "+p.by:"");
+  cflBarUpdate(p);
   $("#doc").scrollTop=0;
 }
 async function openSection(id){
@@ -641,7 +663,9 @@ function nbMenu(){
 }
 function appMenu(){
   const tn={auto:"jak w systemie",dark:"ciemny",light:"jasny"};
+  const nc=cflList().length;
   menu("Ustawienia",[
+    ...(nc?[{label:"⚠ Konflikty wersji do rozstrzygnięcia ("+nc+")…",fn:cflMenu}]:[]),
     {label:"⇅ Synchronizacja z serwerem domowym"+(syOn()?" (włączona)":" (wyłączona)")+"…",fn:syncSettings},
     ...(syOn()?[{label:"⇅ Test połączenia z serwerem",fn:syncTest}]:[]),
     {label:"⬇ Pobierz kopię zapasową (plik)",fn:exportData},
@@ -826,14 +850,14 @@ $("#lockBtn").onclick=()=>{const s=curSec();if(s)lockSec(s);};
 $("#pageMore").onclick=()=>pageMenu();
 $("#focusBtn").onclick=()=>toggleFocus();
 document.querySelectorAll(".back").forEach(b=>b.onclick=()=>setView(b.dataset.back));
-$("#title").addEventListener("input",()=>{const p=curPage();if(!p)return;p.title=$("#title").value;p.updated=Date.now();touch(curSec());renderPages();});
+$("#title").addEventListener("input",()=>{const p=curPage();if(!p)return;p.title=$("#title").value;p.updated=Date.now();p.by=DEV;touch(curSec());renderPages();});
 $("#title").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();$("#body").focus();}});
 /* zapis tresci nie przy kazdym klawiszu, tylko co ~0,7 s - duze notatki nie zapychaja pamieci telefonu */
 let bodyPend=null,bodyT=null;
 function bodyFlush(){
   clearTimeout(bodyT);bodyT=null;
   if(!bodyPend)return;const {p,sec}=bodyPend;bodyPend=null;
-  p.html=$("#body").innerHTML;p.updated=Date.now();touch(sec);
+  p.html=$("#body").innerHTML;p.updated=Date.now();p.by=DEV;touch(sec);
 }
 $("#body").addEventListener("input",()=>{
   const p=curPage();if(!p)return;
@@ -883,7 +907,7 @@ function histApply(){
   // kursor tam, gdzie byla cofnieta/ponowiona zmiana
   let i=0;const m=Math.min(a.length,b.length);while(i<m&&a[i]===b[i])i++;
   let j=0;while(j<m-i&&a[a.length-1-j]===b[b.length-1-j])j++;
-  p.html=e.h;p.updated=Date.now();touch(curSec());histBtns();
+  p.html=e.h;p.updated=Date.now();p.by=DEV;touch(curSec());histBtns();
   caretSet(Math.max(i,b.length-j));
 }
 function undo(){if(hist.t)histCommit();if(hist.idx>0){hist.idx--;histApply();}}
@@ -1338,8 +1362,123 @@ async function hardRefresh(){
 $("#softRef").onclick=softRefresh;
 $("#hardRef").onclick=hardRefresh;
 
+/* ---------- konflikty wersji: porównanie i wybór ---------- */
+const DEV=(()=>{const u=navigator.userAgent,ph=/Android|iPhone|iPad|Mobile/i.test(u);
+  const br=/Edg\//.test(u)?"Edge":/Firefox\//.test(u)?"Firefox":/SamsungBrowser/.test(u)?"Samsung":/Chrome\//.test(u)?"Chrome":"przeglądarka";
+  return (ph?"telefon":"komputer")+" – "+br;})();
+function cflPair(p){
+  for(const nb of state.notebooks)for(const sec of nb.sections){const ps=pagesOf(sec);if(!ps||!ps.includes(p))continue;
+    const mainP=p.cflOf?ps.find(x=>x.id===p.cflOf):p,other=p.cflOf?p:ps.find(x=>x.id===p.cfl);
+    return {sec,ps,mainP,other};}
+  return null;
+}
+function cflList(){const out=[];for(const nb of state.notebooks)for(const sec of nb.sections){const ps=pagesOf(sec);if(ps)for(const p of ps)if(p.cfl&&ps.some(x=>x.id===p.cfl))out.push({nb,sec,p});}return out;}
+function cflMenu(){
+  const l=cflList();if(!l.length){toast("Brak konfliktów");return;}
+  menu("Konflikty wersji",l.map(({nb,sec,p})=>({html:`<span class="sw" style="background:${sec.color}"></span>${esc(sec.name)} › ${esc(p.title||"(bez tytułu)")}`,
+    fn:()=>{ui.nb=nb.id;ui.sec=sec.id;ui.page=p.id;render();setView("editor");cflCompare(p);}})));
+}
+function cflBarUpdate(p){
+  const bar=$("#cflBar");const pr=(p.cfl||p.cflOf)?cflPair(p):null;
+  if(!pr||!pr.mainP||!pr.other){
+    if(p.cflOf||p.cfl){bar.innerHTML=`<span>Ta strona była oznaczona jako druga wersja, ale tamtej już nie ma.</span><button>Usuń oznaczenie</button>`;
+      bar.querySelector("button").onclick=()=>{if(p.cflOf){p.title=p.cflTitle||p.title;delete p.cflOf;delete p.cflTitle;}delete p.cfl;touch(curSec());render();};
+      bar.classList.remove("hidden");}
+    else bar.classList.add("hidden");
+    return;
+  }
+  bar.innerHTML=`<span>⚠ <b>Dwie wersje tej strony</b> – zmieniano ją w tym samym czasie na dwóch urządzeniach.</span><button>Porównaj i wybierz</button>`;
+  bar.querySelector("button").onclick=()=>cflCompare(p);
+  bar.classList.remove("hidden");
+}
+function htmlLines(h){
+  const t=String(h||"").replace(/<img\b[^>]*>/gi," [obrazek] ").replace(/<br\s*\/?>/gi,"\n").replace(/<\/(p|div|li|h[1-6]|tr|blockquote|pre|ul|ol|table)>/gi,"$&\n");
+  const txt=new DOMParser().parseFromString(t,"text/html").body.textContent||"";
+  return txt.replace(/ /g," ").split("\n").map(x=>x.replace(/[ \t]+/g," ").trim()).filter(Boolean);
+}
+function lcsDiff(a,b,lim){
+  let s=0;while(s<a.length&&s<b.length&&a[s]===b[s])s++;
+  let e=0;while(e<a.length-s&&e<b.length-s&&a[a.length-1-e]===b[b.length-1-e])e++;
+  const A=a.slice(s,a.length-e),B=b.slice(s,b.length-e),n=A.length,m=B.length,out=[];
+  for(let i=0;i<s;i++)out.push({t:"=",v:a[i]});
+  if(n*m>(lim||4e6)){A.forEach(v=>out.push({t:"-",v}));B.forEach(v=>out.push({t:"+",v}));}
+  else if(n&&m){
+    const L=[];for(let i=0;i<=n;i++)L.push(new Uint32Array(m+1));
+    for(let i=n-1;i>=0;i--)for(let j=m-1;j>=0;j--)L[i][j]=A[i]===B[j]?L[i+1][j+1]+1:Math.max(L[i+1][j],L[i][j+1]);
+    let i=0,j=0;
+    while(i<n&&j<m){if(A[i]===B[j]){out.push({t:"=",v:A[i]});i++;j++;}else if(L[i+1][j]>=L[i][j+1])out.push({t:"-",v:A[i++]});else out.push({t:"+",v:B[j++]});}
+    while(i<n)out.push({t:"-",v:A[i++]});while(j<m)out.push({t:"+",v:B[j++]});
+  }else{A.forEach(v=>out.push({t:"-",v}));B.forEach(v=>out.push({t:"+",v}));}
+  for(let i=a.length-e;i<a.length;i++)out.push({t:"=",v:a[i]});
+  return out;
+}
+function wordDiffHtml(a,b){
+  const ops=lcsDiff(a.split(/(\s+|[.,;:!?()„”"«»–-])/).filter(x=>x),b.split(/(\s+|[.,;:!?()„”"«»–-])/).filter(x=>x),1e6);
+  return ops.map(o=>o.t==="="?esc(o.v):o.t==="+"?`<ins>${esc(o.v)}</ins>`:`<del>${esc(o.v)}</del>`).join("");
+}
+/* a = starsza wersja, b = nowsza; zwraca HTML z różnicami i ich liczbę */
+function diffView(oldH,newH){
+  const ops=lcsDiff(htmlLines(oldH),htmlLines(newH));
+  const rows=[];let k=0,n=0;
+  while(k<ops.length){
+    if(ops[k].t==="="){rows.push({eq:true,h:esc(ops[k].v)});k++;continue;}
+    const dl=[],ad=[];while(k<ops.length&&ops[k].t!=="="){(ops[k].t==="-"?dl:ad).push(ops[k].v);k++;}
+    n++;const m=Math.max(dl.length,ad.length);
+    for(let i=0;i<m;i++){
+      if(i<dl.length&&i<ad.length)rows.push({h:wordDiffHtml(dl[i],ad[i])});
+      else if(i<dl.length)rows.push({h:`<del>${esc(dl[i])}</del>`});
+      else rows.push({h:`<ins>${esc(ad[i])}</ins>`});
+    }
+  }
+  // pokaż tylko zmienione akapity + po jednym akapicie przed i po
+  const keep=rows.map((r,i)=>!r.eq||(rows[i-1]&&!rows[i-1].eq)||(rows[i+1]&&!rows[i+1].eq));
+  let html="",skip=0;
+  rows.forEach((r,i)=>{if(!keep[i]){skip++;return;}
+    if(skip){html+=`<div class="gap">⋯ ${skip} ${skip===1?"akapit bez zmian":"akapitów bez zmian"} ⋯</div>`;skip=0;}
+    html+=`<div class="ln ${r.eq?"eq":"chg"}">${r.h}</div>`;});
+  if(skip)html+=`<div class="gap">⋯ ${skip} ${skip===1?"akapit bez zmian":"akapitów bez zmian"} ⋯</div>`;
+  return {html,n};
+}
+function cflCompare(p){
+  const pr=cflPair(p);if(!pr||!pr.mainP||!pr.other)return;
+  const {sec,ps,mainP,other}=pr;
+  // A = nowsza (ostatnio zmieniona), B = starsza
+  const aIsMain=(mainP.updated||0)>=(other.updated||0);
+  const A=aIsMain?mainP:other,B=aIsMain?other:mainP;
+  const tA=A===other?(other.cflTitle||""):(A.title||""),tB=B===other?(other.cflTitle||""):(B.title||"");
+  const d=diffView(B.html,A.html);
+  const when=x=>new Date(x.updated||0).toLocaleString("pl-PL",{day:"numeric",month:"long",year:"numeric",hour:"2-digit",minute:"2-digit",second:"2-digit"});
+  const m=$("#modal");
+  m.innerHTML=`<div class="box wide"><h3>Porównanie dwóch wersji strony</h3>
+    <div class="cv"><div class="a"><b>Wersja A – NOWSZA</b>zmieniona ${esc(when(A))}<br>${esc(A.by||"urządzenie nieznane")}</div>
+    <div class="b"><b>Wersja B – starsza</b>zmieniona ${esc(when(B))}<br>${esc(B.by||"urządzenie nieznane")}</div></div>
+    ${tA!==tB?`<p class="dlg">Tytuł: ${wordDiffHtml(tB,tA)}</p>`:""}
+    <p class="dlg"><ins>zielone</ins> = jest tylko w nowszej (A) · <del>czerwone, przekreślone</del> = jest tylko w starszej (B) · ${d.n?`<b>${d.n} ${d.n===1?"miejsce różni się":d.n<5?"miejsca się różnią":"miejsc się różni"}</b>`:""}</p>
+    <div class="dv">${d.n?d.html:`<div class="gap">Tekst w obu wersjach jest taki sam – różnią się tylko obrazki albo formatowanie (kolory, pogrubienia, odnośniki).</div>`}</div>
+    <div class="cbtns">
+      <button class="ka" data-a>✓ Zostaw wersję A (nowszą) – usuń B</button>
+      <button class="kb" data-b>✓ Zostaw wersję B (starszą) – usuń A</button>
+      <button data-both>Zostaw obie jako osobne strony</button>
+      <button data-c>Zamknij – zdecyduję później</button></div></div>`;
+  m.classList.remove("hidden");
+  const fin=keep=>{
+    // zawsze zostaje strona o pierwotnym identyfikatorze (mainP), druga znika
+    if(keep===other){mainP.title=other.cflTitle||"";mainP.html=other.html;mainP.updated=Date.now();mainP.by=DEV;}
+    delete mainP.cfl;const i=ps.indexOf(other);if(i>=0)ps.splice(i,1);
+    ui.page=mainP.id;closeModal();touch(sec);render();toast("✓ Zostawiono wybraną wersję");
+  };
+  m.querySelector("[data-a]").onclick=()=>fin(A);
+  m.querySelector("[data-b]").onclick=()=>{if(confirm("Zostawić STARSZĄ wersję (B) i usunąć nowszą (A)?"))fin(B);};
+  m.querySelector("[data-both]").onclick=()=>{
+    delete mainP.cfl;other.title=(other.cflTitle||"(bez tytułu)")+" (wersja z "+new Date(other.updated||0).toLocaleString("pl-PL")+")";
+    delete other.cflOf;delete other.cflTitle;closeModal();touch(sec);render();toast("✓ Obie wersje zostały jako osobne strony");};
+  m.querySelector("[data-c]").onclick=closeModal;
+  m.onclick=e=>{if(e.target===m)closeModal();};
+}
+
 /* ---------- synchronizacja z serwerem domowym ---------- */
-let sy={seq:0,revs:{},pend:{},ctr:0,lastMeta:"",last:0};
+let sy={seq:0,revs:{},pend:{},ctr:0,lastMeta:"",last:0,lastOk:0};
+let syB={},syBDirty=false,syNewCfl=[];
 let syBusy=false,syTimer=null,syErr="";
 const syOn=()=>!!(settings.sync&&settings.sync.on&&settings.sync.url&&settings.sync.key&&db);
 function syncMetaOf(){return {notebooks:state.notebooks.map(n=>({id:n.id,name:n.name,sections:n.sections.map(s=>({id:s.id,name:s.name,color:s.color}))}))};}
@@ -1390,16 +1529,54 @@ async function syPullAll(since){
 function secDoc(s){return s.enc?{enc:s.enc}:{pages:s.pages||[]};}
 function samePage(a,b){return a.title===b.title&&a.html===b.html;}
 /* scalanie dwóch wersji tej samej zakładki (zmiany na obu urządzeniach) */
-function mergePages(loc,rem){
-  const out=[],seen=new Set(),lm=new Map(loc.map(p=>[p.id,p]));
-  for(const r of rem){
-    const l=lm.get(r.id);seen.add(r.id);
-    if(!l){out.push(r);continue;}
-    if(samePage(l,r)){out.push((l.updated||0)>=(r.updated||0)?l:r);continue;}
-    const [nw,old]=(l.updated||0)>=(r.updated||0)?[l,r]:[r,l];
-    out.push(nw,Object.assign({},old,{id:uid(),title:(old.title||"")+" (konflikt – starsza wersja)"}));
+/* skrót treści strony – do rozpoznania, co naprawdę zmieniono od ostatniej synchronizacji */
+function phash(p){const t=(p.title||"")+"\u0001"+(p.html||"");let h=0x811c9dc5;for(let i=0;i<t.length;i++){h^=t.charCodeAt(i);h=Math.imul(h,16777619);}return (h>>>0).toString(36)+"."+t.length.toString(36);}
+function syBaseSet(id,pages){if(pages){const o={};for(const p of pages)o[p.id]=phash(p);syB[id]=o;}else delete syB[id];syBDirty=true;}
+/* scalanie: porównujemy obie wersje z wersją wspólną (ostatnio zsynchronizowaną).
+   Konflikt powstaje TYLKO, gdy tę samą stronę zmieniono na obu urządzeniach. */
+function mergePages(loc,rem,base,newCfl){
+  const lm=new Map(loc.map(p=>[p.id,p])),rm=new Map(rem.map(p=>[p.id,p]));
+  const inB=id=>!!(base&&base[id]!==undefined);
+  const since=sy.lastOk||sy.last||0;
+  const lc=p=>inB(p.id)?phash(p)!==base[p.id]:(p.updated||0)>since;
+  const rc=p=>inB(p.id)?phash(p)!==base[p.id]:true;
+  const res=new Map(),extra=new Map();
+  for(const id of new Set([...lm.keys(),...rm.keys()])){
+    const l=lm.get(id),r=rm.get(id);
+    if(l&&r){
+      if(samePage(l,r)){res.set(id,(l.updated||0)>=(r.updated||0)?l:r);continue;}
+      const a=lc(l),b=rc(r);
+      if(a&&!b){res.set(id,l);continue;}
+      if(!a&&b){res.set(id,r);continue;}
+      const [nw,old]=(l.updated||0)>=(r.updated||0)?[l,r]:[r,l];
+      const main=Object.assign({},nw);
+      // poprzedni, jeszcze nierozstrzygnięty konflikt tej strony – zostaje
+      const c={id:uid(),title:"⚠ "+(old.cflTitle||old.title||"(bez tytułu)")+" – druga wersja",cflTitle:old.cflTitle||old.title||"",html:old.html,updated:old.updated,by:old.by,cflOf:id};
+      main.cfl=c.id;delete main.cflOf;
+      res.set(id,main);extra.set(id,c);newCfl.push(c);
+    }else if(l){
+      if(inB(id)&&!lc(l))continue;          // usunięta na innym urządzeniu
+      res.set(id,l);
+    }else{
+      if(inB(id)&&!rc(r))continue;          // usunięta tutaj
+      res.set(id,r);
+    }
   }
-  for(const l of loc)if(!seen.has(l.id))out.push(l);
+  // kolejność: jeśli tutaj nie zmieniano kolejności – bierz kolejność z serwera
+  const bIds=base?Object.keys(base):null;
+  const lOrd=loc.map(p=>p.id).filter(id=>bIds&&base[id]!==undefined);
+  const localMoved=!bIds||lOrd.join()!==bIds.filter(id=>lm.has(id)).join();
+  const [first,second]=localMoved?[loc,rem]:[rem,loc];
+  const out=[],placed=new Set();
+  for(const x of first)if(res.has(x.id)&&!placed.has(x.id)){out.push(res.get(x.id));placed.add(x.id);if(extra.has(x.id))out.push(extra.get(x.id));}
+  let prev=null;
+  for(const x of second){
+    if(!placed.has(x.id)&&res.has(x.id)){
+      let at=0;if(prev){at=out.findIndex(p=>p.id===prev)+1;while(at<out.length&&out[at].cflOf===prev)at++;}
+      out.splice(at,0,res.get(x.id));placed.add(x.id);if(extra.has(x.id))out.splice(at+1,0,extra.get(x.id));
+    }
+    if(placed.has(x.id))prev=x.id;
+  }
   return out;
 }
 function syRemoveSec(id){for(const nb of state.notebooks){const i=nb.sections.findIndex(s=>s.id===id);if(i>=0){nb.sections.splice(i,1);delete mem.unlocked[id];mem.dirtyEnc.delete(id);}}}
@@ -1434,12 +1611,12 @@ function syApply(docs){
   for(const d of docs){
     if(!d.k.startsWith("sec:"))continue;
     const id=d.k.slice(4),s=findSec(id),mine=sy.pend[d.k]!==undefined&&!syIsDel(d.k);
-    if(d.deleted){if(!mine&&s){syRemoveSec(id);removed.add(id);}continue;}
+    if(d.deleted){if(!mine&&s){syRemoveSec(id);removed.add(id);delete syB[id];syBDirty=true;}continue;}
     if(!s)continue;
     const v=d.v||{};
     if(mine){
       const lp=pagesOf(s);
-      if(!s.enc&&!v.enc&&lp){s.pages=mergePages(lp,v.pages||[]);}
+      if(!s.enc&&!v.enc&&lp){s.pages=mergePages(lp,v.pages||[],syB[id],syNewCfl);syBaseSet(id,v.pages||[]);}
       else if(JSON.stringify(secDoc(s))!==JSON.stringify(v)){ // zaszyfrowane: zachowaj obie wersje
         const nb=state.notebooks.find(n=>n.sections.includes(s));
         const c={id:uid(),name:s.name+" (wersja z innego urządzenia)",color:s.color,enc:v.enc||null,pages:v.enc?null:(v.pages||[])};
@@ -1448,6 +1625,7 @@ function syApply(docs){
       syMark(d.k);changed.add(id);
     }else{
       s.enc=v.enc||null;s.pages=v.enc?null:(v.pages||[]);delete mem.unlocked[id];mem.dirtyEnc.delete(id);changed.add(id);
+      syBaseSet(id,v.enc?null:(v.pages||[]));
     }
   }
   return {changed,removed};
@@ -1469,6 +1647,7 @@ async function syncNow(manual){
   if(!syOn()){if(manual)syncSettings();return;}
   if(!manual&&(Date.now()<syWaitUntil||navigator.onLine===false))return;   // bez sieci/Tailscale nie probuj co chwile
   if(syBusy)return;syBusy=true;syUi("trwa…");$("#syncBtn").classList.add("spin");
+  const t0=Date.now();syNewCfl=[];
   try{
     await doSave();
     const first=!sy.seq&&!Object.keys(sy.revs).length;
@@ -1483,7 +1662,9 @@ async function syncNow(manual){
         mem={unlocked:{},dirtyEnc:new Set()};sy.pend={};
         await idbClear();
         for(const d of docs)sy.revs[d.k]=d.rev;
-        sy.seq=pulled.seq;sy.lastMeta=JSON.stringify(syncMetaOf());
+        syB={};state.notebooks.forEach(n=>n.sections.forEach(s=>{if(!s.enc)syBaseSet(s.id,s.pages||[]);}));
+        sy.seq=pulled.seq;sy.lastMeta=JSON.stringify(syncMetaOf());sy.lastOk=t0;
+        await idbWrite([["sybase",syB]],[]);syBDirty=false;
         dirtySecs.clear();delSecs.clear();markAllDirty();
         await (async()=>{const puts=[["meta",metaOf()],["sync",sy]];state.notebooks.forEach(n=>n.sections.forEach(s=>puts.push(["sec:"+s.id,secDoc(s)])));await idbWrite(puts,[]);})();
         dirtySecs.clear();
@@ -1501,20 +1682,22 @@ async function syncNow(manual){
       sy.seq=Math.max(sy.seq,pulled.seq||0);
       // wysylka lokalnych zmian (w paczkach)
       const keys=Object.keys(sy.pend);if(!keys.length)break;
-      const conf=[];let batch=[],size=0,snap={};
+      const conf=[];let batch=[],size=0,snap={},sentH={};
       const flush=async()=>{
         if(!batch.length)return;
         let r,err;
         for(let t=0;t<3;t++){try{r=await syFetch("push",{docs:batch});break;}catch(e){err=e;await new Promise(z=>setTimeout(z,1500*(t+1)));}}
         if(!r)throw err;
-        for(const o of r.ok){sy.revs[o.k]=o.rev;if(sy.pend[o.k]===snap[o.k])delete sy.pend[o.k];}
+        for(const o of r.ok){sy.revs[o.k]=o.rev;if(sy.pend[o.k]===snap[o.k])delete sy.pend[o.k];
+          if(o.k.startsWith("sec:")&&o.k in sentH){if(sentH[o.k])syB[o.k.slice(4)]=sentH[o.k];else delete syB[o.k.slice(4)];syBDirty=true;}}
         conf.push(...r.conflicts);batch=[];size=0;
       };
       for(const k of keys){
         snap[k]=sy.pend[k];let d;
         if(syIsDel(k))d={k,base:sy.revs[k]||0,deleted:true};
         else if(k==="meta")d={k,base:sy.revs[k]||0,v:syncMetaOf()};
-        else{const s=findSec(k.slice(4));if(!s){delete sy.pend[k];continue;}d={k,base:sy.revs[k]||0,v:secDoc(s)};}
+        else{const s=findSec(k.slice(4));if(!s){delete sy.pend[k];continue;}d={k,base:sy.revs[k]||0,v:secDoc(s)};
+          if(s.enc)sentH[k]=null;else{const o={};for(const p of s.pages||[])o[p.id]=phash(p);sentH[k]=o;}}
         const n=JSON.stringify(d).length;if(size+n>1.5e6)await flush();batch.push(d);size+=n;
       }
       await flush();
@@ -1523,9 +1706,11 @@ async function syncNow(manual){
       if(!conf.length)break;
       docs=conf.map(c=>({k:c.k,rev:c.rev,deleted:c.deleted,v:c.v}));pulled={seq:0};
     }
-    sy.last=Date.now();syWaitUntil=0;await idbWrite([["sync",sy]],[]);
+    sy.last=Date.now();sy.lastOk=t0;syWaitUntil=0;
+    const wr=[["sync",sy]];if(syBDirty){wr.push(["sybase",syB]);syBDirty=false;}await idbWrite(wr,[]);
+    if(syNewCfl.length){toast("⚠ "+(syNewCfl.length===1?"Jedna strona była zmieniona":"Strony ("+syNewCfl.length+") były zmienione")+" na dwóch urządzeniach – oznaczone ⚠. Menu ⚙ → Konflikty wersji.");renderEditor();}
     syUi("zsynchronizowano "+new Date().toLocaleTimeString("pl-PL"));syErr="";
-    if(manual)toast("✓ Zsynchronizowano z serwerem");
+    if(manual&&!syNewCfl.length)toast("✓ Zsynchronizowano z serwerem");
   }catch(e){
     syErr=e.message;syUi("błąd – "+e.message,true);
     syWaitUntil=Date.now()+(/Tailscale|nie odpowiada/.test(e.message)?120000:30000);
