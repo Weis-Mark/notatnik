@@ -1,0 +1,25 @@
+#!/bin/bash
+# Slownik serwowany z serwera domowego (tak jak Notatnik):
+#   https://<serwer>.ts.net/slownik/   - z synchronizacja hasel miedzy telefonem i komputerem.
+# Uruchomienie na serwerze:  sudo bash s16
+export LC_ALL=C
+if [ "$(id -u)" -ne 0 ]; then echo "Uruchom tak:  sudo bash s16"; exit 1; fi
+F=/usr/local/sbin/aplikacje-aktualizuj
+[ -f "$F" ] || { echo "Najpierw krok s15."; exit 1; }
+
+echo "=== 1/2 Slownik w automatycznym pobieraniu z GitHuba ==="
+if grep -q "^get slownik" "$F"; then echo "juz jest"; else
+  sed -i '/^get notatnik /a get slownik index.html sw.js manifest.json icon-192.png icon-512.png' "$F"
+fi
+"$F"
+[ -s /var/www/aplikacje/slownik/index.html ] && echo OK || { echo "BLAD: nie udalo sie pobrac slownika"; exit 1; }
+
+echo
+echo "=== 2/2 Sprawdzenie ==="
+NAME=$(tailscale status --json | python3 -c 'import json,sys;print(json.load(sys.stdin)["Self"]["DNSName"].rstrip("."))')
+curl -s -o /dev/null -w "%{http_code}" http://127.0.0.1:8095/slownik/ | grep -q 200 && echo "aplikacja: OK" || echo "UWAGA: aplikacja nie odpowiada"
+K=$(cat /srv/sejf/aplikacje/klucz 2>/dev/null)
+curl -s "http://127.0.0.1:8095/api/slownik/ping?k=$K" | grep -q '"ok"' && echo "synchronizacja: OK" || echo "UWAGA: synchronizacja nie odpowiada (czy sejf jest otwarty? sudo sejf)"
+echo
+echo "Slownik na serwerze:  https://$NAME/slownik/"
+echo "GOTOWE."

@@ -562,7 +562,7 @@ function renderPages(){
   ps.forEach(p=>{
     const d=document.createElement("div");
     d.className="item pitem"+(p.id===ui.page?" active":"");
-    d.innerHTML=`<span class="name">${p.cfl?"⚠ ":""}${esc(p.title||"(bez tytułu)")}</span><small>${new Date(p.updated).toLocaleDateString("pl-PL",{day:"numeric",month:"short",year:"numeric"})}</small><button class="more" title="Opcje">⋯</button>`;
+    d.innerHTML=`<span class="name">${(p.cfl||ps.some(x=>x.cflOf===p.id))?"⚠ ":""}${esc(p.title||"(bez tytułu)")}</span><small>${new Date(p.updated).toLocaleDateString("pl-PL",{day:"numeric",month:"short",year:"numeric"})}</small><button class="more" title="Opcje">⋯</button>`;
     d.onclick=()=>openPage(p.id);
     d.querySelector(".more").onclick=e=>{e.stopPropagation();pageMenu(p);};
     longPress(d,()=>pageMenu(p));
@@ -1368,20 +1368,42 @@ const DEV=(()=>{const u=navigator.userAgent,ph=/Android|iPhone|iPad|Mobile/i.tes
   return (ph?"telefon":"komputer")+" – "+br;})();
 function cflPair(p){
   for(const nb of state.notebooks)for(const sec of nb.sections){const ps=pagesOf(sec);if(!ps||!ps.includes(p))continue;
-    const mainP=p.cflOf?ps.find(x=>x.id===p.cflOf):p,other=p.cflOf?p:ps.find(x=>x.id===p.cfl);
+    let mainP,other;
+    if(p.cflOf){mainP=ps.find(x=>x.id===p.cflOf);other=p;}
+    else{mainP=p;other=ps.find(x=>x.id===p.cfl)||ps.find(x=>x.cflOf===p.id);}
     return {sec,ps,mainP,other};}
   return null;
 }
-function cflList(){const out=[];for(const nb of state.notebooks)for(const sec of nb.sections){const ps=pagesOf(sec);if(ps)for(const p of ps)if(p.cfl&&ps.some(x=>x.id===p.cfl))out.push({nb,sec,p});}return out;}
+function cflList(){const out=[];for(const nb of state.notebooks)for(const sec of nb.sections){const ps=pagesOf(sec);if(!ps)continue;const ids=new Set(ps.map(x=>x.id));
+  for(const o of ps)if(o.cflOf&&ids.has(o.cflOf))out.push({nb,sec,p:ps.find(x=>x.id===o.cflOf)});}return out;}
+/* stare kopie „(konflikt – starsza wersja)” → para do porównania w nowym oknie */
+const OLD_CFL=" (konflikt – starsza wersja)";
+function cflAdopt(){
+  let n=0;
+  for(const nb of state.notebooks)for(const sec of nb.sections){
+    const ps=pagesOf(sec);if(!ps)continue;let ch=false;
+    for(let i=0;i<ps.length;i++){
+      const c=ps[i];if(!c.title||!c.title.endsWith(OLD_CFL)||c.cflOf)continue;
+      let base=c.title;while(base.endsWith(OLD_CFL))base=base.slice(0,-OLD_CFL.length);
+      const busy=x=>x.cfl||x.cflOf||ps.some(y=>y.cflOf===x.id);
+      let m=null;for(let j=i-1;j>=0;j--)if(ps[j].title===base&&!ps[j].cflOf){m=ps[j];break;}
+      if(!m)m=ps.find(x=>x!==c&&x.title===base&&!x.cflOf)||null;
+      if(!m||busy(m))continue;
+      c.cflTitle=base;c.title="⚠ "+(base||"(bez tytułu)")+" – druga wersja";c.cflOf=m.id;m.cfl=c.id;ch=true;n++;
+    }
+    if(ch)touch(sec);
+  }
+  return n;
+}
 function cflMenu(){
   const l=cflList();if(!l.length){toast("Brak konfliktów");return;}
   menu("Konflikty wersji",l.map(({nb,sec,p})=>({html:`<span class="sw" style="background:${sec.color}"></span>${esc(sec.name)} › ${esc(p.title||"(bez tytułu)")}`,
     fn:()=>{ui.nb=nb.id;ui.sec=sec.id;ui.page=p.id;render();setView("editor");cflCompare(p);}})));
 }
 function cflBarUpdate(p){
-  const bar=$("#cflBar");const pr=(p.cfl||p.cflOf)?cflPair(p):null;
+  const bar=$("#cflBar");const pr=cflPair(p);
   if(!pr||!pr.mainP||!pr.other){
-    if(p.cflOf||p.cfl){bar.innerHTML=`<span>Ta strona była oznaczona jako druga wersja, ale tamtej już nie ma.</span><button>Usuń oznaczenie</button>`;
+    if(p.cflOf){bar.innerHTML=`<span>Ta strona była oznaczona jako druga wersja, ale tamtej już nie ma.</span><button>Usuń oznaczenie</button>`;
       bar.querySelector("button").onclick=()=>{if(p.cflOf){p.title=p.cflTitle||p.title;delete p.cflOf;delete p.cflTitle;}delete p.cfl;touch(curSec());render();};
       bar.classList.remove("hidden");}
     else bar.classList.add("hidden");
@@ -1465,13 +1487,14 @@ function cflCompare(p){
     // zawsze zostaje strona o pierwotnym identyfikatorze (mainP), druga znika
     if(keep===other){mainP.title=other.cflTitle||"";mainP.html=other.html;mainP.updated=Date.now();mainP.by=DEV;}
     delete mainP.cfl;const i=ps.indexOf(other);if(i>=0)ps.splice(i,1);
-    ui.page=mainP.id;closeModal();touch(sec);render();toast("✓ Zostawiono wybraną wersję");
+    ui.page=mainP.id;closeModal();touch(sec);cflAdopt();render();toast("✓ Zostawiono wybraną wersję");
+    if(cflList().length)setTimeout(cflMenu,500);
   };
   m.querySelector("[data-a]").onclick=()=>fin(A);
   m.querySelector("[data-b]").onclick=()=>{if(confirm("Zostawić STARSZĄ wersję (B) i usunąć nowszą (A)?"))fin(B);};
   m.querySelector("[data-both]").onclick=()=>{
     delete mainP.cfl;other.title=(other.cflTitle||"(bez tytułu)")+" (wersja z "+new Date(other.updated||0).toLocaleString("pl-PL")+")";
-    delete other.cflOf;delete other.cflTitle;closeModal();touch(sec);render();toast("✓ Obie wersje zostały jako osobne strony");};
+    delete other.cflOf;delete other.cflTitle;closeModal();touch(sec);cflAdopt();render();toast("✓ Obie wersje zostały jako osobne strony");};
   m.querySelector("[data-c]").onclick=closeModal;
   m.onclick=e=>{if(e.target===m)closeModal();};
 }
@@ -1708,6 +1731,7 @@ async function syncNow(manual){
     }
     sy.last=Date.now();sy.lastOk=t0;syWaitUntil=0;
     const wr=[["sync",sy]];if(syBDirty){wr.push(["sybase",syB]);syBDirty=false;}await idbWrite(wr,[]);
+    const adopted=cflAdopt();if(adopted)render();
     if(syNewCfl.length){toast("⚠ "+(syNewCfl.length===1?"Jedna strona była zmieniona":"Strony ("+syNewCfl.length+") były zmienione")+" na dwóch urządzeniach – oznaczone ⚠. Menu ⚙ → Konflikty wersji.");renderEditor();}
     syUi("zsynchronizowano "+new Date().toLocaleTimeString("pl-PL"));syErr="";
     if(manual&&!syNewCfl.length)toast("✓ Zsynchronizowano z serwerem");
@@ -1745,7 +1769,7 @@ document.addEventListener("visibilitychange",()=>{if(document.visibilityState===
 
 /* ---------- start ---------- */
 applyTheme();applyFocus();applyFs();setStatus("Wczytywanie…");
-load().then(()=>{$("#syncBtn").onclick=()=>syncNow(true);syUi(sy.last?"ostatnio "+new Date(sy.last).toLocaleString("pl-PL"):"jeszcze nie było");if(syOn())setTimeout(()=>syncNow(false),1500);else if(location.hostname.endsWith(".ts.net"))setTimeout(syncSettings,800);render();warmCache();setView(curPage()?"editor":(curSec()?"pages":"sections"));setTimeout(revealActive,60);setStatus("");
+load().then(()=>{$("#syncBtn").onclick=()=>syncNow(true);syUi(sy.last?"ostatnio "+new Date(sy.last).toLocaleString("pl-PL"):"jeszcze nie było");if(syOn())setTimeout(()=>syncNow(false),1500);else if(location.hostname.endsWith(".ts.net"))setTimeout(syncSettings,800);cflAdopt();render();warmCache();setView(curPage()?"editor":(curSec()?"pages":"sections"));setTimeout(revealActive,60);setStatus("");
   if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
 }).catch(e=>{alert("Błąd wczytywania notatek: "+e.message);});
 </script>
