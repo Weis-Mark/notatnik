@@ -632,7 +632,9 @@ function moveMenu(p,from,copy){
   const opts=[];
   for(const nb of state.notebooks)for(const s of nb.sections){
     if(s===from&&!copy)continue;const ps=pagesOf(s);if(!ps)continue;
-    opts.push({html:`<span class="sw" style="background:${s.color}"></span>${esc(nb.name)} › ${esc(s.name)}`,fn:()=>{
+    // sama nazwa zakładki; nazwa notesu (drobno) tylko gdy notesów jest więcej niż jeden
+    const nbTag=state.notebooks.length>1?` <small style="opacity:.55;font-size:.8em">· ${esc(nb.name)}</small>`:"";
+    opts.push({html:`<span class="sw" style="background:${s.color}"></span>${esc(s.name)}${nbTag}`,fn:()=>{
       if(copy){
         const c=JSON.parse(JSON.stringify(p));c.id=uid();c.updated=Date.now();if(s===from)c.title=(c.title||"")+" (kopia)";
         ps.push(c);touch(s);render();toast("✓ Skopiowano do: "+s.name);
@@ -1414,6 +1416,21 @@ function fastScroll(el){
 }
 function fsUpdate(){fsList.forEach(f=>f());}
 fastScroll($("#secList"));fastScroll($("#pageList"));fastScroll($("#doc"));
+/* --- wolniejsze przewijanie przy zaznaczaniu tekstu (myszką albo uchwytem zaznaczenia na telefonie) --- */
+const SEL_SCROLL_SPEED=touchUI?700:1000;         // najwyżej tyle pikseli na sekundę podczas zaznaczania
+(function(){
+  const doc=$("#doc");let lastTop=doc.scrollTop,lastT=performance.now(),selUntil=0;
+  document.addEventListener("selectionchange",()=>{const s=getSelection();
+    if(s.rangeCount&&!s.isCollapsed&&$("#body").contains(s.anchorNode))selUntil=performance.now()+350;});
+  doc.addEventListener("scroll",()=>{
+    const now=performance.now(),top=doc.scrollTop;
+    if(mouseDownInBody||now<selUntil){
+      const max=Math.max(4,Math.min(80,now-lastT)*SEL_SCROLL_SPEED/1000),d=top-lastTop;
+      if(Math.abs(d)>max){const t=lastTop+Math.sign(d)*max;doc.scrollTop=t;lastTop=t;lastT=now;return;}
+    }
+    lastTop=top;lastT=now;
+  },{passive:true});
+})();
 window.addEventListener("resize",fsUpdate);
 if(window.ResizeObserver){const ro=new ResizeObserver(fsUpdate);["#secList","#pageList","#doc","#body"].forEach(q=>ro.observe($(q)));}
 if(touchUI)new MutationObserver(()=>requestAnimationFrame(fsUpdate)).observe(document.body,{attributes:true,attributeFilter:["data-view","class"]});
